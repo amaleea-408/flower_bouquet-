@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buket Bunga & Notes</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            background: #000000;
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* Kartu Pertanyaan Awal */
+        .card {
+            background: #0c0c10;
+            padding: 32px 24px;
+            border-radius: 16px;
+            border: 1px solid #2b2328;
+            box-shadow: 0 0 28px rgba(244, 143, 177, 0.16);
+            text-align: center;
+            max-width: 340px;
+            width: 90%;
+            z-index: 10;
+        }
+        .card h2 {
+            font-size: 1.05rem;
+            margin-bottom: 24px;
+            line-height: 1.6;
+            color: #f8bbd0;
+        }
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+        button {
+            font-family: inherit;
+            padding: 11px 26px;
+            border: none;
+            border-radius: 9px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+        button:active { transform: scale(0.94); }
+        .btn-yes {
+            background: #ec407a;
+            color: #fff;
+            box-shadow: 0 0 12px rgba(236, 64, 122, 0.45);
+        }
+        .btn-no {
+            background: #1c1c22;
+            color: #a0a0aa;
+            border: 1px solid #333;
+        }
+
+        /* Pop-up Hitam jika pilih Tidak */
+        .modal-dark {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.96);
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+            padding: 20px;
+        }
+        .modal-dark-content {
+            background: #060606;
+            color: #f5f5f5;
+            padding: 36px 26px;
+            border-radius: 16px;
+            text-align: center;
+            max-width: 300px;
+            width: 100%;
+            border: 1px solid #262626;
+        }
+        .sad-emoji { font-size: 3.8rem; margin-bottom: 12px; }
+        .modal-dark p { margin-bottom: 22px; font-size: 0.95rem; color: #bdbdbd; line-height: 1.5; }
+        .btn-retry {
+            background: #222;
+            color: #fff;
+            padding: 10px 20px;
+            font-size: 0.85rem;
+            border: 1px solid #444;
+        }
+
+        /* Scene Buket Bunga */
+        .flower-scene {
+            display: none;
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .hud {
+            position: fixed;
+            bottom: 14px;
+            left: 16px;
+            font-size: 11px;
+            color: rgba(180, 180, 180, 0.7);
+            line-height: 1.5;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        /* Kertas Notes di Samping Kanan (Otomatis turun ke bawah jika dibuka di HP) */
+        .note-card {
+            position: fixed;
+            right: 42px;
+            top: 50%;
+            transform: translateY(-50%) translateX(28px);
+            width: 310px;
+            max-width: 88vw;
+            background: #faf2e4;
+            color: #4a3a34;
+            border: 2px solid #d7c6ac;
+            border-radius: 10px;
+            padding: 28px 22px 20px;
+            font-family: Georgia, 'Times New Roman', serif;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s ease, transform 1s cubic-bezier(0.22, 1, 0.36, 1);
+            z-index: 6;
+        }
+        .note-card.show {
+            opacity: 1;
+            transform: translateY(-50%) translateX(0);
+            pointer-events: auto;
+        }
+        .note-tape {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 72px;
+            height: 18px;
+            background: rgba(244, 180, 198, 0.82);
+            border-radius: 3px;
+        }
+        .note-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #8c3e54;
+            margin-bottom: 10px;
+        }
+        .note-body p {
+            font-size: 14.5px;
+            line-height: 1.6;
+        }
+        .note-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 16px;
+        }
+        .note-btn {
+            padding: 7px 16px;
+            font-size: 13px;
+            border-radius: 7px;
+            border: none;
+            cursor: pointer;
+            font-family: Georgia, serif;
+            font-weight: bold;
+            transition: transform 0.15s;
+        }
+        .note-btn:active { transform: scale(0.94); }
+        .note-btn-yes {
+            background: #ec407a;
+            color: #fff;
+        }
+        .note-btn-no {
+            background: #e6dac6;
+            color: #5d4a40;
+        }
+        .note-btn-tg {
+            background: #2aabee;
+            color: #fff;
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 12px;
+            padding: 8px 16px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-family: Georgia, serif;
+            font-weight: bold;
+        }
+        .note-btn-tg:active { transform: scale(0.95); }
+
+        /* Responsif untuk layar HP */
+        @media (max-width: 720px) {
+            .note-card {
+                right: 50%;
+                top: auto;
+                bottom: 42px;
+                transform: translateX(50%) translateY(24px);
+                width: 88vw;
+                padding: 22px 18px 18px;
+            }
+            .note-card.show {
+                transform: translateX(50%) translateY(0);
+            }
+            .note-title { font-size: 16px; }
+            .note-body p { font-size: 13.5px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Kartu Pertanyaan Awal Iya / Tidak -->
+    <div class="card" id="questionCard">
+        <h2 id="questionText">Hai, mau lihat sesuatu buat kamu nggak?</h2>
+        <div class="btn-group">
+            <button class="btn-yes" onclick="handleYes()">Iya</button>
+            <button class="btn-no" onclick="handleNo()">Tidak</button>
+        </div>
+    </div>
+
+    <!-- Pop-up Hitam + Emoji Sedih -->
+    <div class="modal-dark" id="sadModal">
+        <div class="modal-dark-content">
+            <div class="sad-emoji">😢</div>
+            <p>Yah, kok nggak mau sih...</p>
+            <button class="btn-retry" onclick="closeModal()">Kembali</button>
+        </div>
+    </div>
+
+    <!-- Scene Buket Bunga + Sprinkle + Notes -->
+    <div class="flower-scene" id="flowerScene">
+        <canvas id="canvas"></canvas>
+
+        <!-- Kertas Notes (EDIT TEKS DI SINI) -->
+        <div class="note-card" id="noteCard">
+            <div class="note-tape"></div>
+            <div class="note-title" id="noteTitle">buat kesayangan mamas 💕.</div>
+            <div class="note-body" id="noteBody">
+                <p>Thank you for always being there and making my days feel lighter..</p>
+                <p>aku nggak jago basa-basi</p>
+                <p>intinya aku suka sama kamu,</p>
+                <p>Do you want to be my bf mbul?</p>
+            </div>
+            <div class="note-actions" id="noteActions">
+                <button class="note-btn note-btn-no" onclick="answerNo()">No</button>
+                <button class="note-btn note-btn-yes" onclick="answerYes()">Yes</button>
+            </div>
+        </div>
+
+        <div class="hud" id="hudText">
+            flowers 12 &nbsp; bloom 0%<br>
+            letters 0
+        </div>
+    </div>
+
+    <script>
+        let noClickCount = 0;
+
+        function handleYes() {
+            document.getElementById("questionCard").style.display = "none";
+            document.getElementById("flowerScene").style.display = "block";
+            startBouquet();
+        }
+
+        function handleNo() {
+            const modal = document.getElementById("sadModal");
+            modal.querySelector(".sad-emoji").innerText = "😢";
+            modal.querySelector("p").innerText = "Yah, kok nggak mau sih...";
+            modal.style.display = "flex";
+        }
+
+        function closeModal() {
+            document.getElementById("sadModal").style.display = "none";
+        }
+
+        function answerYes() {
+            // ==========================================================
+            // GANTI DENGAN USERNAME TELEGRAM KAMU (TANPA TANDA @)
+            // ==========================================================
+            const telegramUsername = "R4mzk";
+
+            // Ambil tanggal hari ini secara otomatis
+            const today = new Date();
+            const formattedDate = today.toLocaleDateString("id-ID", {
+                day: "numeric",
+                month: "long",
+                year: "numeric"
+            });
+
+            // Teks otomatis siap kirim di Telegram
+            const message = `yes, aku mau 💕 resmi mulai ${formattedDate}`;
+            const telegramUrl = `https://t.me/${telegramUsername}?text=${encodeURIComponent(message)}`;
+
+            // Ubah isi kertas notes
+            document.getElementById("noteTitle").innerText = "makasih ya mbul 💕";
+            document.getElementById("noteBody").innerHTML = `
+                <p>resmi, <strong>${formattedDate}</strong>.</p>
+                <p>seneng banget dengernya.</p>
+                <a href="${telegramUrl}" target="_blank" class="note-btn-tg">Kirim ke Telegram</a>
+            `;
+            document.getElementById("noteActions").style.display = "none";
+
+            // Jika ingin otomatis langsung membuka Telegram setelah 1,2 detik, hapus tanda // di bawah:
+            setTimeout(() => { window.open(telegramUrl, "_blank"); }, 1200);
+        }
+
+        function answerNo() {
+            noClickCount++;
+            const modal = document.getElementById("sadModal");
+            const emoji = modal.querySelector(".sad-emoji");
+            const text = modal.querySelector("p");
+
+            if (noClickCount === 1) {
+                emoji.innerText = "🥺";
+                text.innerText = "yakin nih? coba pikir lagi deh.";
+            } else {
+                emoji.innerText = "😔";
+                text.innerText = "gapapa kok, makasih udah jujur. tetap semangat ya.";
+            }
+            modal.style.display = "flex";
+        }
+
+        function startBouquet() {
+            const canvas = document.getElementById("canvas");
+            const ctx = canvas.getContext("2d");
+
+            let width = window.innerWidth;
+            let height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+
+            window.addEventListener("resize", () => {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = width;
+                canvas.height = height;
+            });
+
+            // ==========================================
+            // PENGATURAN SPRINKLE BACKGROUND
+            // ==========================================
+            const NUM_SPRINKLES = 90;
+            const SPRINKLE_COLORS = [
+                [255, 182, 204],
+                [255, 224, 150],
+                [255, 240, 245],
+                [244, 143, 177],
+                [235, 214, 185]
+            ];
+            const sprinkles = [];
+            for (let i = 0; i < NUM_SPRINKLES; i++) {
+                sprinkles.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    speedY: 14 + Math.random() * 24,
+                    driftX: -10 + Math.random() * 20,
+                    phase: Math.random() * Math.PI * 2,
+                    twinkleSpeed: 1.8 + Math.random() * 2.4,
+                    size: [1, 2, 2, 3][Math.floor(Math.random() * 4)],
+                    color: SPRINKLE_COLORS[Math.floor(Math.random() * SPRINKLE_COLORS.length)],
+                    kind: Math.random() < 0.66 ? "dot" : "spark"
+                });
+            }
+
+            const CHARS = "@#$%&*+=01";
+            const particles = [];
+
+            function addParticle(tx, ty, tz, color, ch, order) {
+                const startR = 0.65 + Math.random() * 1.4;
+                const startA = Math.random() * Math.PI * 2;
+                particles.push({
+                    tx, ty, tz,
+                    sx: Math.cos(startA) * startR,
+                    sy: -1.7 + Math.random() * 0.5,
+                    sz: Math.sin(startA) * startR,
+                    color, ch,
+                    order: Math.max(0, Math.min(1, order + (Math.random() - 0.5) * 0.04))
+                });
+            }
+
+            function clamp(v) {
+                return Math.max(0, Math.min(255, Math.round(v)));
+            }
+
+            function easeOutCubic(x) {
+                return 1 - Math.pow(1 - x, 3);
+            }
+
+            // 1. WADAH KERTAS BUKET KREM
+            const wrapperRows = 56;
+            for (let row = 0; row < wrapperRows; row++) {
+                const t = row / (wrapperRows - 1);
+                const y = -1.26 + t * 1.06;
+                const radius = t < 0.24
+                    ? 0.165 - t * 0.23
+                    : 0.105 + Math.pow((t - 0.22) / 0.78, 1.15) * 0.58;
+
+                const count = Math.floor(radius * 145);
+                for (let i = 0; i < count; i++) {
+                    const a = (i / count) * Math.PI * 2;
+                    const sinA = Math.sin(a);
+                    const isFront = sinA > 0;
+                    const dip = isFront
+                        ? -0.22 * sinA * Math.pow(t, 1.15)
+                        : 0.34 * (-sinA) * Math.pow(t, 1.2);
+
+                    const pleat = Math.sin(a * 14) * 0.016;
+                    const r = radius + pleat;
+                    const x = Math.cos(a) * r;
+                    const z = sinA * r;
+
+                    let light = 0.72 + 0.28 * Math.sin(a * 14);
+                    if (!isFront) light *= 0.80;
+                    const color = [clamp(240 * light), clamp(218 * light), clamp(186 * light)];
+                    const ch = "#@01"[Math.floor(Math.random() * 4)];
+                    addParticle(x, y + dip, z, color, ch, t * 0.34);
+                }
+            }
+
+            // 2. PITA PINK PADAT DI DEPAN (+Z)
+            const tieY = -0.94;
+            const tieR = 0.132;
+            for (let row = 0; row < 5; row++) {
+                const dy = (row - 2) * 0.016;
+                for (let i = 0; i < 46; i++) {
+                    const a = (i / 46) * Math.PI * 2;
+                    const light = 0.8 + 0.2 * Math.sin(a);
+                    addParticle(Math.cos(a) * tieR, tieY + dy, Math.sin(a) * tieR,
+                        [clamp(244 * light), clamp(120 * light), clamp(160 * light)], "@", 0.42);
+                }
+            }
+            for (const side of [-1, 1]) {
+                for (const fill of [0.60, 0.78, 0.94, 1.05]) {
+                    for (let i = 0; i < 24; i++) {
+                        const ang = (i / 24) * Math.PI * 2;
+                        const bx = side * (0.11 + Math.cos(ang) * 0.115 * fill);
+                        const by = tieY + Math.sin(ang) * 0.068 * fill;
+                        const bz = tieR + 0.06 + Math.sin(ang) * 0.02;
+                        const col = fill < 0.85 ? [248, 184, 208] : [233, 70, 120];
+                        addParticle(bx, by, bz, col, "%", 0.48);
+                    }
+                }
+                for (let i = 0; i < 24; i++) {
+                    const t = i / 23;
+                    for (const w of [-0.018, 0.0, 0.018]) {
+                        const tx = side * (0.03 + t * 0.16) + w;
+                        const ty = tieY - 0.04 - t * 0.42;
+                        const tz = tieR + 0.075 + t * 0.02;
+                        const col = w === 0 ? [244, 143, 177] : [225, 60, 115];
+                        addParticle(tx, ty, tz, col, "*", 0.52);
+                    }
+                }
+            }
+
+            // 3. 12 BUNGA MEKAR PADAT (FLOWER_DROP = 0.24)
+            const FLOWER_DROP = 0.24;
+            const flowers = [
+                [-0.27, 0.02 - FLOWER_DROP, 0.36, 0.19, [185, 20, 82],  [238, 82, 136],  [255, 224, 236], -0.22],
+                [ 0.00, 0.00 - FLOWER_DROP, 0.42, 0.20, [200, 24, 88],  [244, 98, 148],  [255, 232, 242],  0.00],
+                [ 0.27, 0.02 - FLOWER_DROP, 0.36, 0.19, [185, 20, 82],  [238, 82, 136],  [255, 224, 236],  0.22],
+                [-0.42, 0.23 - FLOWER_DROP, 0.22, 0.19, [195, 22, 85],  [242, 110, 155], [255, 236, 244], -0.35],
+                [-0.14, 0.25 - FLOWER_DROP, 0.28, 0.20, [205, 25, 90],  [246, 102, 150], [255, 230, 240], -0.10],
+                [ 0.14, 0.25 - FLOWER_DROP, 0.28, 0.20, [195, 22, 85],  [242, 110, 155], [255, 236, 244],  0.10],
+                [ 0.42, 0.23 - FLOWER_DROP, 0.22, 0.19, [185, 20, 82],  [238, 82, 136],  [255, 224, 236],  0.35],
+                [-0.30, 0.46 - FLOWER_DROP, 0.10, 0.19, [190, 20, 84],  [240, 88, 140],  [255, 228, 238], -0.25],
+                [ 0.00, 0.44 - FLOWER_DROP, 0.14, 0.20, [200, 24, 88],  [246, 118, 162], [255, 238, 246],  0.00],
+                [ 0.30, 0.46 - FLOWER_DROP, 0.10, 0.19, [190, 20, 84],  [240, 88, 140],  [255, 228, 238],  0.25],
+                [-0.18, 0.64 - FLOWER_DROP, -0.04, 0.18, [175, 18, 76], [235, 72, 128],  [252, 208, 225], -0.15],
+                [ 0.18, 0.64 - FLOWER_DROP, -0.04, 0.18, [175, 18, 76], [235, 72, 128],  [252, 208, 225],  0.15]
+            ];
+
+            flowers.forEach(([fx, fy, fz, fr, mid, col, tip, yaw], idx) => {
+                const orderBase = 0.28 + (idx / flowers.length) * 0.34;
+                const cyaw = Math.cos(yaw), syaw = Math.sin(yaw);
+
+                const bx = fx * 0.22, by = -0.82, bz = fz * 0.18;
+                for (let s = 0; s < 16; s++) {
+                    const t = s / 15;
+                    addParticle(
+                        bx + (fx - bx) * t,
+                        by + (fy - by) * t,
+                        bz + (fz - bz) * t - 0.10,
+                        [72, 128, 42], "|", orderBase + t * 0.12
+                    );
+                }
+
+                for (let layer = 0; layer < 4; layer++) {
+                    const lr = fr * (0.36 + layer * 0.22);
+                    const petals = layer < 2 ? 6 : 8;
+                    const angleSteps = layer >= 2 ? 38 : 28;
+                    for (let i = 0; i < angleSteps; i++) {
+                        const a = (i / angleSteps) * Math.PI * 2 + layer * 0.35;
+                        const petalShape = 0.62 + 0.38 * Math.abs(Math.sin(a * (petals / 2)));
+                        for (const radFrac of [0.42, 0.68, 0.90, 1.02]) {
+                            const r = lr * petalShape * radFrac;
+                            const lx = Math.cos(a) * r;
+                            const ly = Math.sin(a) * r;
+                            const lz = (layer * 0.022) + Math.pow(radFrac, 1.5) * 0.045;
+
+                            const rx = lx * cyaw + lz * syaw;
+                            const rz = -lx * syaw + lz * cyaw;
+
+                            const color = radFrac > 0.85 ? tip : (radFrac < 0.52 ? mid : col);
+                            const ch = CHARS[Math.floor(Math.random() * CHARS.length)];
+                            addParticle(fx + rx, fy + ly, fz + rz, color, ch, orderBase + 0.16 + layer * 0.06);
+                        }
+                    }
+                }
+
+                for (let i = 0; i < 14; i++) {
+                    const a = (i / 14) * Math.PI * 2;
+                    const r = i % 2 === 0 ? 0.016 : 0.032;
+                    addParticle(fx + Math.cos(a) * r, fy + Math.sin(a) * r, fz + 0.11,
+                        [255, 224, 120], "*", orderBase + 0.32);
+                }
+            });
+
+            // Daun samping
+            for (const side of [-1, 1]) {
+                for (let i = 0; i < 24; i++) {
+                    const t = i / 23;
+                    const lx = side * (0.28 + t * 0.34);
+                    const ly = -0.34 - (FLOWER_DROP * 0.7) + t * 0.64;
+                    const lz = 0.02 + Math.sin(t * Math.PI) * 0.10;
+                    for (const w of [-0.035, 0.0, 0.035]) {
+                        const col = w === 0 ? [124, 179, 66] : [85, 139, 47];
+                        addParticle(lx + w, ly + Math.abs(w), lz, col, "%", 0.34 + t * 0.2);
+                    }
+                }
+            }
+
+            let progress = 0;
+            let noteShown = false;
+            let lastTime = performance.now();
+            let elapsed = 0;
+
+            function render(now) {
+                const dt = Math.min(0.05, (now - lastTime) / 1000);
+                lastTime = now;
+                elapsed += dt;
+
+                if (progress < 1) {
+                    progress = Math.min(1, progress + dt * 0.22);
+                } else if (!noteShown) {
+                    noteShown = true;
+                    document.getElementById("noteCard").classList.add("show");
+                }
+
+                ctx.fillStyle = "#000000";
+                ctx.fillRect(0, 0, width, height);
+
+                // Gambar sprinkle background
+                for (const s of sprinkles) {
+                    s.y += s.speedY * dt;
+                    s.x += (s.driftX + Math.sin(elapsed * 0.7 + s.phase) * 8) * dt;
+                    if (s.y > height + 6) { s.y = -6; s.x = Math.random() * width; }
+                    if (s.x < -6) s.x = width + 6;
+                    else if (s.x > width + 6) s.x = -6;
+
+                    const twinkle = 0.30 + 0.70 * (0.5 + 0.5 * Math.sin(elapsed * s.twinkleSpeed + s.phase));
+                    ctx.fillStyle = `rgb(${clamp(s.color[0] * twinkle)},${clamp(s.color[1] * twinkle)},${clamp(s.color[2] * twinkle)})`;
+                    ctx.strokeStyle = ctx.fillStyle;
+                    if (s.kind === "dot") {
+                        ctx.beginPath();
+                        ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else {
+                        const r = s.size + 1;
+                        ctx.beginPath();
+                        ctx.moveTo(s.x - r, s.y); ctx.lineTo(s.x + r, s.y);
+                        ctx.moveTo(s.x, s.y - r); ctx.lineTo(s.x, s.y + r);
+                        ctx.stroke();
+                    }
+                }
+
+                const isMobile = width <= 720;
+                const scale = isMobile ? Math.min(width * 0.42, height * 0.25) : Math.min(width * 0.30, height * 0.37);
+                const cx = isMobile ? width * 0.5 : width * 0.34;
+                const cy = isMobile ? height * 0.36 : height * 0.54;
+
+                const sway = Math.sin(elapsed * 0.85) * 0.22;
+                const cosA = Math.cos(sway), sinA = Math.sin(sway);
+                const tilt = 0.05;
+                const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
+
+                const projected = [];
+                let bloomCount = 0;
+
+                for (let i = 0; i < particles.length; i++) {
+                    const p = particles[i];
+                    let localT = (progress - p.order * 0.62) / 0.38;
+                    if (localT < 0) localT = 0;
+                    else if (localT > 1) localT = 1;
+                    const e = easeOutCubic(localT);
+                    if (e > 0.85) bloomCount++;
+
+                    const px = p.sx + (p.tx - p.sx) * e;
+                    const py = p.sy + (p.ty - p.sy) * e;
+                    const pz = p.sz + (p.tz - p.sz) * e;
+
+                    const rx = px * cosA - pz * sinA;
+                    const rz = px * sinA + pz * cosA;
+                    const ry = py * cosT - rz * sinT;
+                    const rz2 = py * sinT + rz * cosT;
+
+                    const fov = 4.2 / (4.2 - rz2);
+                    projected.push({
+                        z: rz2,
+                        sx: cx + rx * scale * fov,
+                        sy: cy - ry * scale * fov,
+                        fov,
+                        color: p.color,
+                        ch: p.ch,
+                        alpha: 0.28 + e * 0.72
+                    });
+                }
+
+                projected.sort((a, b) => a.z - b.z);
+
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+
+                for (let i = 0; i < projected.length; i++) {
+                    const p = projected[i];
+                    const depthFade = Math.max(0.32, Math.min(1, 0.90 + p.z * 0.28));
+                    const b = p.alpha * depthFade;
+                    const size = Math.max(6, Math.round((isMobile ? 7.5 : 9.5) * p.fov));
+                    ctx.font = `bold ${size}px Consolas, monospace`;
+                    ctx.fillStyle = `rgb(${clamp(p.color[0] * b)},${clamp(p.color[1] * b)},${clamp(p.color[2] * b)})`;
+                    ctx.fillText(p.ch, p.sx, p.sy);
+                }
+
+                const pct = Math.round((bloomCount / particles.length) * 100);
+                document.getElementById("hudText").innerHTML =
+                    `flowers ${flowers.length} &nbsp; bloom ${pct}%<br>letters ${particles.length}`;
+
+                requestAnimationFrame(render);
+            }
+
+            requestAnimationFrame(render);
+        }
+    </script>
+</body>
+</html>
